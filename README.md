@@ -2,7 +2,7 @@
 
 Object detection hai lớp (`with_mask`, `without_mask`) bằng Ultralytics YOLO26n, kèm ứng dụng Gradio để tải ảnh lên và xem kết quả.
 
-![Demo](report/figures/demo.jpg)
+![Demo](assets/demo.jpg)
 
 ## Kết quả trên tập test (128 ảnh)
 
@@ -12,7 +12,19 @@ Object detection hai lớp (`with_mask`, `without_mask`) bằng Ultralytics YOLO
 | without_mask | 0.922 | 0.811 | 0.887 | 0.589 |
 | **all** | **0.935** | **0.844** | **0.918** | **0.623** |
 
-Báo cáo đầy đủ: [report/report.pdf](report/report.pdf).
+Huấn luyện 50 epoch với ảnh 640 trên 597 ảnh train, mất khoảng 15 phút trên RTX 3050 6GB.
+
+### Dự đoán trên ảnh test
+
+![Dự đoán trên 8 ảnh test](assets/predictions.jpg)
+
+### Confusion matrix (ngưỡng tin cậy 0.25)
+
+![Confusion matrix](assets/confusion_matrix.png)
+
+### Quá trình huấn luyện
+
+![Đường cong loss và metric](assets/training_curves.png)
 
 ## Cài đặt (Windows, GPU NVIDIA)
 
@@ -84,18 +96,12 @@ Chạy test:
 .\.venv\python.exe -m pytest
 ```
 
-Tạo lại file Word của báo cáo (cần `pip install python-docx`):
-
-```powershell
-.\.venv\python.exe report/build_report.py
-```
-
 ## Cấu trúc
 
 ```
 src/        chuẩn bị dữ liệu, EDA, train, đánh giá, dự đoán, phân tích lỗi
 app/        ứng dụng Gradio
 tests/      unit test
-report/     báo cáo và hình
+assets/     ảnh kết quả dùng trong README
 data/, runs/ không đưa lên git (kể cả file trọng số *.pt)
 ```
