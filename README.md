@@ -1,30 +1,101 @@
-# Mask Wearing Detection
+# Phát hiện đeo khẩu trang trong ảnh
 
-Object detection pipeline using Ultralytics YOLO26 (`0: with_mask`, `1: without_mask`).
+Object detection hai lớp (`with_mask`, `without_mask`) bằng Ultralytics YOLO26n, kèm ứng dụng Gradio để tải ảnh lên và xem kết quả.
 
-## Setup (Windows / CUDA)
+![Demo](report/figures/demo.jpg)
 
-1. Create an isolated Python 3.12 environment at `.venv` (e.g. via Conda or `py -3.12 -m venv .venv`):
-   ```powershell
-   conda create -p .venv python=3.12 -y
-   ```
-2. Install PyTorch with CUDA support:
-   ```powershell
-   .\.venv\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-   ```
-3. Install project dependencies:
-   ```powershell
-   .\.venv\python.exe -m pip install -r requirements.txt
-   ```
-4. Verify CUDA and Ultralytics:
-   ```powershell
-   .\.venv\python.exe -c "import torch,ultralytics;from ultralytics import YOLO;print(torch.cuda.is_available(),ultralytics.__version__);YOLO('yolo26n.pt')"
-   ```
+## Kết quả trên tập test (128 ảnh)
 
-## Pipeline
+| Lớp | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| with_mask | 0.948 | 0.876 | 0.948 | 0.657 |
+| without_mask | 0.922 | 0.811 | 0.887 | 0.589 |
+| **all** | **0.935** | **0.844** | **0.918** | **0.623** |
 
-- **Data Preparation:** `src/prepare_data.py` (TBD)
-- **Exploratory Data Analysis:** `src/eda.py` (TBD)
-- **Training:** `src/train.py` (TBD)
-- **Evaluation:** `src/evaluate.py` (TBD)
-- **Inference & Demo:** `src/predict.py`, `app/app.py` (TBD)
+Báo cáo đầy đủ: [report/report.pdf](report/report.pdf).
+
+## Cài đặt (Windows, GPU NVIDIA)
+
+```powershell
+conda create -p .venv python=3.12 -y
+```
+
+```powershell
+.\.venv\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+```
+
+```powershell
+.\.venv\python.exe -m pip install -r requirements.txt
+```
+
+## Dữ liệu
+
+Tải `MaskFaceDataset.zip` từ [Google Drive của môn học](https://drive.google.com/file/d/1nng7lMDXqTT4Hrmje0BCSf5nq-9jc3QF/view?usp=sharing) (cần đăng nhập Google), giải nén để có `data/raw/images/` và `data/raw/annotations/`.
+
+## Chạy từng bước
+
+Chuyển nhãn sang định dạng YOLO, bỏ lớp đeo sai, chia train/val/test:
+
+```powershell
+.\.venv\python.exe -m src.prepare_data --drop mask_weared_incorrect
+```
+
+Thống kê dữ liệu:
+
+```powershell
+.\.venv\python.exe -m src.eda
+```
+
+Huấn luyện (khoảng 15 phút trên RTX 3050 6GB; nếu hết VRAM thì thêm `--batch 8`):
+
+```powershell
+.\.venv\python.exe -m src.train
+```
+
+Mỗi lần train lại, Ultralytics tạo thư mục mới (`runs/yolo26n-2`, ...). Khi đó thêm `--weights runs/yolo26n-2/weights/best.pt` vào các lệnh bên dưới.
+
+Đánh giá trên tập test:
+
+```powershell
+.\.venv\python.exe -m src.evaluate
+```
+
+Dự đoán trên ảnh mới (một file hoặc cả thư mục):
+
+```powershell
+.\.venv\python.exe -m src.predict --source data/new_images
+```
+
+Phân tích lỗi:
+
+```powershell
+.\.venv\python.exe -m src.analyze_errors
+```
+
+Mở ứng dụng demo tại http://localhost:7860:
+
+```powershell
+.\.venv\python.exe app/app.py
+```
+
+Chạy test:
+
+```powershell
+.\.venv\python.exe -m pytest
+```
+
+Tạo lại file Word của báo cáo (cần `pip install python-docx`):
+
+```powershell
+.\.venv\python.exe report/build_report.py
+```
+
+## Cấu trúc
+
+```
+src/        chuẩn bị dữ liệu, EDA, train, đánh giá, dự đoán, phân tích lỗi
+app/        ứng dụng Gradio
+tests/      unit test
+report/     báo cáo và hình
+data/, runs/ không đưa lên git (kể cả file trọng số *.pt)
+```

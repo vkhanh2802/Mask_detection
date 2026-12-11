@@ -17,15 +17,18 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    results = YOLO(args.weights).val(
+    model = YOLO(args.weights)
+    common = dict(
         data=str(ROOT / "configs" / "data.yaml"),
         split=args.split,
         plots=True,
         workers=2,
         project=str(ROOT / "runs"),
-        name=f"eval_{args.split}",
         exist_ok=True,
     )
+    results = model.val(name=f"eval_{args.split}", **common)
+    # val() counts the confusion matrix at conf=0.001; redo it at the threshold used for predictions
+    at_conf = model.val(name=f"eval_{args.split}_conf25", conf=0.25, **common)
     box = results.box
     rows = [
         {"class": results.names[int(c)], "precision": box.p[i], "recall": box.r[i],
@@ -38,7 +41,8 @@ def main() -> None:
     metrics.to_csv(args.out / "metrics.csv", index=False)
 
     save_dir = Path(results.save_dir)
-    shutil.copy2(save_dir / "confusion_matrix_normalized.png", args.out / "confusion_matrix_normalized.png")
+    shutil.copy2(Path(at_conf.save_dir) / "confusion_matrix_normalized.png",
+                 args.out / "confusion_matrix_normalized.png")
     pr_curve = next(save_dir.glob("*PR_curve.png"))  # file name differs between Ultralytics versions
     shutil.copy2(pr_curve, args.out / "PR_curve.png")
     print(metrics.to_string(index=False))
