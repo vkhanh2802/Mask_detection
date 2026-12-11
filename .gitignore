@@ -4,3 +4,4 @@ runs/
 __pycache__/
 *.pt
 .pytest_cache/
+configs/data.yaml
